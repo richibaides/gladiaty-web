@@ -240,7 +240,8 @@
   if (page === 'datos') {
     (function () {
       var res = readJSON('sessionStorage', 'gl_res');
-      var frame = document.getElementById('gl-form');
+      var frame = document.querySelector('iframe[data-gl="form"]');
+      if (!frame) { return; }
       if (!res || typeof res.enc_resultado !== 'string') { go('/'); return; }
       var src = frame.getAttribute('data-src') || '';
       if (!/^https:\/\/go\.gladiaty\.com\/widget\/form\/[A-Za-z0-9]+$/.test(src)) { return; }
@@ -252,6 +253,14 @@
       var utm = readJSON('sessionStorage', 'gl_utm') || {};
       Object.keys(utm).forEach(function (k) { if (/^utm_[a-z]+$/.test(k)) { q.set(k, String(utm[k]).slice(0, 120)); } });
       frame.src = src + '?' + q.toString();
+      /* El script de Sellcloud ajusta la altura y gestiona la redirección. Se carga después de fijar el src. */
+      var embed = frame.getAttribute('data-embed') || '';
+      if (/^https:\/\/go\.gladiaty\.com\/js\/form_embed\.js$/.test(embed)) {
+        var sc = document.createElement('script');
+        sc.src = embed;
+        sc.async = true;
+        document.body.appendChild(sc);
+      }
       set('sessionStorage', 'gl_datos', '1');
     })();
   }
