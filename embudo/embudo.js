@@ -48,6 +48,20 @@
     if (Object.keys(out).length) { set('sessionStorage', 'gl_utm', JSON.stringify(out)); }
   })();
 
+  /* ---------- URL limpia: el formulario de Sellcloud añade las respuestas a la redirección ----------
+     Se quitan antes de cargar el píxel para que nunca viajen a terceros en la dirección de la página. */
+  (function () {
+    var q, keep = [], dirty = false;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
+    q.forEach(function (v, k) {
+      if (k === 'enc_resultado') { set('sessionStorage', 'gl_enviado', '1'); }
+      if (/^(utm_[a-z]+|fbclid|v)$/.test(k)) { keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); } else { dirty = true; }
+    });
+    if (dirty && window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, '', window.location.pathname + (keep.length ? '?' + keep.join('&') : '') + window.location.hash);
+    }
+  })();
+
   /* ---------- tema día y noche ---------- */
   var root = document.getElementById('gl-root');
   function applyTheme(dark) {
@@ -210,8 +224,10 @@
         var i = answers.length;
         if (i >= QS.length) {
           set('sessionStorage', 'gl_res', JSON.stringify(summary(answers)));
+          /* Al responder la última pregunta se pasa directo a los datos. La pantalla de
+             «Continuar» queda solo para quien vuelve atrás con la encuesta ya hecha. */
+          if (focus) { go('/datos'); return; }
           quiz.hidden = true; done.hidden = false;
-          track('trackCustom', 'EncuestaCompletada', 'encuesta');
           return;
         }
         quiz.hidden = false; done.hidden = true;
@@ -243,6 +259,7 @@
       var frame = document.querySelector('iframe[data-gl="form"]');
       if (!frame) { return; }
       if (!res || typeof res.enc_resultado !== 'string') { go('/'); return; }
+      track('trackCustom', 'EncuestaCompletada', 'encuesta');
       var src = frame.getAttribute('data-src') || '';
       if (!/^https:\/\/go\.gladiaty\.com\/widget\/form\/[A-Za-z0-9]+$/.test(src)) { return; }
       var q = new URLSearchParams();
@@ -268,7 +285,8 @@
   /* ---------- landings ---------- */
   if (page === 'llamada-a' || page === 'llamada-b') {
     (function () {
-      if (get('sessionStorage', 'gl_datos') === '1') { track('track', 'Lead', 'lead'); }
+      /* Solo cuenta como Lead quien llega desde el envío del formulario */
+      if (get('sessionStorage', 'gl_enviado') === '1') { track('track', 'Lead', 'lead'); }
 
       var panel = document.getElementById('gl-cap-panel');
       var img = document.getElementById('gl-cap-img');
