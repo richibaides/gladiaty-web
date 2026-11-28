@@ -1,0 +1,25 @@
+@font-face{font-family:'Fraunces';src:url('/embudo/fonts/fraunces.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url('/inter-wght.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg)}
+body,.t-light{--bg:#ffffff;--surface:#f6f4f0;--surface2:#ebe7e1;--border:#e2ddd5;--border2:#cbc5bb;--text:#1a1714;--muted:#5f5a53;--soft:#3d3832;--accent:#c2410c;--pill-bg:#fff1e9;--pill-border:#f3c3a8}
+.t-dark,body:has(.t-dark){--bg:#0d0d0d;--surface:#151515;--surface2:#1f1f1f;--border:#262626;--border2:#3a3a3a;--text:#f4f1ec;--muted:#a8a29a;--soft:#d6d1c9;--accent:#ff5a14;--pill-bg:#1f120b;--pill-border:#7a2c0c}
+a{color:var(--accent)}a:hover{color:var(--accent)}
+button{font-family:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #ff5a14;outline-offset:2px}
+@keyframes gl-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.gl-track{animation:gl-marquee 48s linear infinite}.gl-rev{animation-direction:reverse;animation-duration:56s}.gl-paused{animation-play-state:paused}.gl-track:hover{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.gl-track{animation:none}.gl-wrap{overflow-x:auto!important}}
+.gl-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#q-options button:hover{border-color:#ff5a14}
+
+/* Aviso de cookies: Aceptar y Rechazar con el mismo formato */
+#gl-consent{position:fixed;left:0;right:0;bottom:0;z-index:1000;padding:12px;font-family:Inter,system-ui,sans-serif}
+#gl-consent .gl-c-box{max-width:480px;margin:0 auto;padding:18px;border-radius:16px;border:1px solid #cbc5bb;background:#ffffff;color:#1a1714;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px}
+#gl-consent h2{margin:0;font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:700;line-height:1.2}
+#gl-consent p{margin:0;font-size:14px;line-height:1.5;color:#3d3832}
+#gl-consent a{color:#c2410c}
+#gl-consent .gl-c-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gl-consent .gl-c-btns button{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #1a1714;background:#1a1714;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer}
