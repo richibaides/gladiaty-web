@@ -26,6 +26,26 @@
   }
   function go(path) { window.location.assign(base + (base && path === '/' ? '/encuesta' : path)); }
 
+  /* ---------- contador anónimo de pasos ----------
+     Suma 1 a un contador agregado por paso. No usa cookies ni identificadores y no guarda nada
+     en el navegador: solo sirve para saber en qué punto se abandona la encuesta. */
+  var contado = {};
+  function recarga() {
+    try {
+      var n = window.performance.getEntriesByType('navigation')[0];
+      return !!n && (n.type === 'reload' || n.type === 'back_forward');
+    } catch (e) { return false; }
+  }
+  function paso(p) {
+    if (contado[p] || window.location.hostname !== 'encuesta.gladiaty.com') { return; }
+    contado[p] = true;
+    try {
+      var body = JSON.stringify({ p: p });
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/paso', new Blob([body], { type: 'text/plain' }))) { return; }
+      window.fetch('/api/paso', { method: 'POST', body: body, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(function () { /* sin red: no pasa nada */ });
+    } catch (e) { /* el contador nunca debe romper la página */ }
+  }
+
   /* En la vista previa (ruta /embudo/...) los enlaces internos necesitan el prefijo */
   if (base) {
     Array.prototype.forEach.call(document.querySelectorAll('a[href^="/"]'), function (a) {
@@ -218,6 +238,7 @@
       var saved = readJSON('sessionStorage', 'gl_enc');
       var answers = (saved && validAnswers(saved)) ? saved : [];
       variant();
+      if (!answers.length && !recarga()) { paso('inicio'); }
 
       function save() { set('sessionStorage', 'gl_enc', JSON.stringify(answers)); }
       function render(focus) {
@@ -238,7 +259,7 @@
         while (box.firstChild) { box.removeChild(box.firstChild); }
         QS[i].o.forEach(function (label, idx) {
           var b = el('button', { type: 'button', style: optStyle }, label);
-          b.addEventListener('click', function () { answers.push(idx); save(); render(true); });
+          b.addEventListener('click', function () { answers.push(idx); save(); paso('r' + answers.length); render(true); });
           box.appendChild(b);
         });
         back.hidden = i === 0;
@@ -260,6 +281,7 @@
       if (!frame) { return; }
       if (!res || typeof res.enc_resultado !== 'string') { go('/'); return; }
       track('trackCustom', 'EncuestaCompletada', 'encuesta');
+      if (!recarga()) { paso('datos'); }
       var src = frame.getAttribute('data-src') || '';
       if (!/^https:\/\/go\.gladiaty\.com\/widget\/form\/[A-Za-z0-9]+$/.test(src)) { return; }
       var q = new URLSearchParams();
@@ -287,6 +309,7 @@
     (function () {
       /* Solo cuenta como Lead quien llega desde el envío del formulario */
       if (get('sessionStorage', 'gl_enviado') === '1') { track('track', 'Lead', 'lead'); }
+      if (get('sessionStorage', 'gl_enviado') === '1' && page === 'llamada-' + variant() && !recarga()) { paso(page === 'llamada-a' ? 'enviado_a' : 'enviado_b'); }
 
       var panel = document.getElementById('gl-cap-panel');
       var img = document.getElementById('gl-cap-img');
@@ -332,5 +355,5 @@
   });
 
   /* ---------- confirmada ---------- */
-  if (page === 'confirmada') { track('track', 'Schedule', 'schedule'); }
+  if (page === 'confirmada') { track('track', 'Schedule', 'schedule'); if (!recarga()) { paso('reservada'); } }
 })();
