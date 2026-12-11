@@ -291,6 +291,18 @@
       q.set('enc_variante', variant().toUpperCase());
       var utm = readJSON('sessionStorage', 'gl_utm') || {};
       Object.keys(utm).forEach(function (k) { if (/^utm_[a-z]+$/.test(k)) { q.set(k, String(utm[k]).slice(0, 120)); } });
+      /* Sellcloud calcula el origen del contacto con la dirección de esta página, no con la del
+         formulario. Se devuelven a la dirección las UTM guardadas al entrar (solo esas claves, ya
+         validadas, sin recargar) antes de cargar su script. */
+      try {
+        var u = new URL(window.location.href), puesto = false;
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+          if (typeof utm[k] === 'string' && /^[\w .,:+\-|()áéíóúñÁÉÍÓÚÑ]{1,120}$/.test(utm[k]) && !u.searchParams.has(k)) { u.searchParams.set(k, utm[k]); puesto = true; }
+        });
+        if (puesto && window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+        }
+      } catch (e) { /* sin UTM en la dirección el formulario funciona igual */ }
       frame.src = src + '?' + q.toString();
       /* El script de Sellcloud ajusta la altura y gestiona la redirección. Se carga después de fijar el src. */
       var embed = frame.getAttribute('data-embed') || '';
