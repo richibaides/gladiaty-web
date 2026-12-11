@@ -307,8 +307,15 @@
   /* ---------- landings ---------- */
   if (page === 'llamada-a' || page === 'llamada-b') {
     (function () {
-      /* Solo cuenta como Lead quien llega desde el envío del formulario */
-      if (get('sessionStorage', 'gl_enviado') === '1') { track('track', 'Lead', 'lead'); }
+      /* Solo cuenta como Lead quien llega desde el envío del formulario y tiene negocio
+         (pregunta 2: ya vende o aún no factura). Quien contesta que no tiene negocio se
+         registra con un evento propio, que no se usa para optimizar las campañas.
+         Si las respuestas no están o no son válidas, se mantiene el evento Lead. */
+      if (get('sessionStorage', 'gl_enviado') === '1') {
+        var enc = readJSON('sessionStorage', 'gl_enc');
+        var sinNegocio = validAnswers(enc) && enc.length > 1 && enc[1] === 2;
+        if (sinNegocio) { track('trackCustom', 'LeadSinNegocio', 'lead'); } else { track('track', 'Lead', 'lead'); }
+      }
       if (get('sessionStorage', 'gl_enviado') === '1' && page === 'llamada-' + variant() && !recarga()) { paso(page === 'llamada-a' ? 'enviado_a' : 'enviado_b'); }
 
       var panel = document.getElementById('gl-cap-panel');
